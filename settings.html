@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ECR — Settings</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* ---- settings-specific additions (layered on top of style.css tokens) ---- */
+  .settings-card{ max-width: 480px; }
+  .settings-card + .settings-card{ margin-top: 18px; }
+  .account-row{ display:flex; align-items:center; gap:12px; padding:4px 0 6px; }
+  .account-row .avatar-lg{ width:44px; height:44px; font-size:16px; border-radius:12px; }
+  .account-row .a-email{ font-weight:600; font-size:14.5px; }
+  .account-row .a-sub{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
+
+  .pw-requirements{ font-size:12px; color:var(--ink-soft); margin-top:8px; line-height:1.6; }
+  .pw-requirements li{ list-style:disc; margin-left:18px; }
+  .pw-requirements li.met{ color:var(--success); }
+
+  .btn[disabled]{ opacity:.6; cursor:not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+      </div>
+      <div><div class="name">ECR</div><div class="sub">Class Record</div></div>
+    </div>
+    <div class="sidebar-section-label">Menu</div>
+    <ul class="nav-list">
+      <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+      <li class="nav-item"><a href="gradesheet.html">Grade Sheet</a></li>
+      <li class="nav-item"><a href="records.html">Records</a></li>
+      <li class="nav-item"><a href="students.html">Students</a></li>
+      <li class="nav-item active"><a href="settings.html">Settings</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar" id="userInitial">?</div>
+        <div class="user-meta">
+          <div class="u-name" id="userEmail">Loading…</div>
+          <div class="u-title">Teacher</div>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
+        </svg>
+        Log Out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">
+        <div class="eyebrow">Account</div>
+        <h1>Settings</h1>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="card panel settings-card">
+        <div class="panel-head"><h3>Account</h3></div>
+        <div class="account-row">
+          <div class="avatar-lg" id="acctInitial">?</div>
+          <div>
+            <div class="a-email" id="acctEmail">Loading…</div>
+            <div class="a-sub">Teacher account</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card panel settings-card">
+        <div class="panel-head"><h3>Change Password</h3></div>
+        <form id="pwForm">
+          <div class="field">
+            <label>New Password</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input id="newPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+              <button type="button" class="toggle-visibility" data-toggle="newPassword" title="Show/hide">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Confirm New Password</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input id="confirmPassword" type="password" placeholder="Re-enter new password" autocomplete="new-password">
+              <button type="button" class="toggle-visibility" data-toggle="confirmPassword" title="Show/hide">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <ul class="pw-requirements" id="pwRequirements">
+            <li id="reqLen">At least 8 characters</li>
+            <li id="reqMatch">Passwords match</li>
+          </ul>
+
+          <button type="submit" class="btn btn-primary login-submit" id="pwSubmit">
+            <span id="pwSubmitLabel">Update Password</span>
+            <span class="spinner" id="pwSpinner"></span>
+          </button>
+          <p class="form-msg" id="pwMessage"></p>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="supabaseClient.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

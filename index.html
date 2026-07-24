@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ECR — Electronic Class Record</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <div class="login-shell">
+
+    <div class="login-hero">
+      <div class="brand-mark">
+        <div class="mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">ECR</div>
+          <div class="brand-sub">Electronic Class Record</div>
+        </div>
+      </div>
+
+      <div class="login-hero-body">
+        <h1>Class records, all in one place.</h1>
+        <p class="lede">Sign in to manage class lists, attendance, and grades — synced instantly across every device.</p>
+      </div>
+
+      <div class="hero-stats">
+        <div><strong>100%</strong><span>Cloud-synced</span></div>
+        <div><strong>0</strong><span>Lost gradebooks</span></div>
+      </div>
+
+      <div class="hero-foot">Secured with Supabase Auth</div>
+    </div>
+
+    <div class="login-panel">
+      <div class="login-card">
+        <h2>Sign in</h2>
+        <p class="lede">Enter your credentials to access your class records.</p>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 6l10 7 10-7"/>
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+            </svg>
+            <input type="email" id="email" placeholder="you@school.edu" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="10" width="16" height="10" rx="2"/>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+            </svg>
+            <input type="password" id="password" placeholder="••••••••" />
+          </div>
+        </div>
+
+        <div class="login-submit">
+          <button class="btn btn-primary btn-block" id="loginBtn">
+            <span class="spinner" id="loginSpinner"></span>
+            <span>Log In</span>
+          </button>
+        </div>
+
+        <p class="form-msg" id="message"></p>
+
+        <div class="login-foot-note">
+          ECR — Electronic Class Record System
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>

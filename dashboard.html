@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ECR — Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="name">ECR</div>
+          <div class="sub">Class Record</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">Menu</div>
+      <ul class="nav-list">
+        <li class="nav-item active"><a href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item"><a href="gradesheet.html">Grade Sheet</a></li>
+        <li class="nav-item"><a href="records.html">Records</a></li>
+        <li class="nav-item"><a href="students.html">Students</a></li>
+        <li class="nav-item"><a href="settings.html">Settings</a></li>
+      </ul>
+
+      <div class="sidebar-user">
+        <div class="user-card">
+          <div class="user-avatar" id="userInitial">?</div>
+          <div class="user-meta">
+            <div class="u-name" id="userEmail">Loading…</div>
+            <div class="u-title">Teacher</div>
+          </div>
+        </div>
+        <button class="logout-btn" id="logoutBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <path d="M16 17l5-5-5-5"/>
+            <path d="M21 12H9"/>
+          </svg>
+          Log Out
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-title">
+          <div class="eyebrow">Overview</div>
+          <h1>Class Records</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="id-chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+            </svg>
+            <span id="userIdChip">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="page-head">
+        </div>
+
+        <div class="grid grid-3" style="margin-bottom:18px;">
+          <div class="card stat-card">
+            <div class="top">
+              <div class="stat-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              </div>
+            </div>
+            <div class="value" id="statStudents">—</div>
+            <div class="label">Total Students</div>
+          </div>
+          <div class="card stat-card">
+            <div class="top">
+              <div class="stat-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
+            </div>
+            <div class="value" id="statClasses">—</div>
+            <div class="label">Classes</div>
+          </div>
+          <div class="card stat-card">
+            <div class="top">
+              <div class="stat-icon amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+              </div>
+            </div>
+            <div class="value" id="statAvgGrade">—</div>
+            <div class="label">Average Grade</div>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Records</div>
+              <h3>Student Class Records</h3>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Class</th>
+                  <th>Grade</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recordsBody">
+                <tr><td colspan="4" class="cell-sub">Loading records…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="supabaseClient.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

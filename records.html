@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ECR — Records</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* ---- records-specific additions (layered on top of style.css tokens) ---- */
+  .rec-toolbar{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    margin-bottom:18px;
+  }
+  .rec-toolbar .search-input{ flex:1; min-width:240px; max-width:420px; }
+  .rec-count{
+    margin-left:auto; font-family:var(--font-mono); font-size:12px; color:var(--ink-soft);
+  }
+  th.sortable{ cursor:pointer; user-select:none; }
+  th.sortable:hover{ color:var(--primary); }
+  th.sortable .arrow{ display:inline-block; margin-left:4px; opacity:.5; font-size:10px; }
+  th.sortable.active .arrow{ opacity:1; color:var(--primary); }
+  td.cell-actions{ text-align:right; white-space:nowrap; }
+  td.cell-actions .btn-icon{ margin-left:6px; }
+  .rec-subject{ font-weight:600; }
+  .rec-subcode{ font-size:12px; color:var(--ink-soft); margin-top:2px; font-family:var(--font-mono); }
+  mark{ background:var(--warning-tint); color:var(--ink); border-radius:3px; padding:0 1px; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+      </div>
+      <div><div class="name">ECR</div><div class="sub">Class Record</div></div>
+    </div>
+    <div class="sidebar-section-label">Menu</div>
+    <ul class="nav-list">
+      <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+      <li class="nav-item"><a href="gradesheet.html">Grade Sheet</a></li>
+      <li class="nav-item active"><a href="records.html">Records</a></li>
+      <li class="nav-item"><a href="students.html">Students</a></li>
+      <li class="nav-item"><a href="settings.html">Settings</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar" id="userInitial">?</div>
+        <div class="user-meta">
+          <div class="u-name" id="userEmail">Loading…</div>
+          <div class="u-title">Teacher</div>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
+        </svg>
+        Log Out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">
+        <div class="eyebrow">Grading</div>
+        <h1>Records</h1>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="page-head">
+        <p>Search and browse every grade sheet you've saved. Click a row to open it, or use the actions to jump straight in.</p>
+      </div>
+
+      <div class="rec-toolbar">
+        <div class="search-input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Search subject, code, section, campus, instructor…">
+        </div>
+        <select class="select-input" id="termFilter">
+          <option value="">All terms</option>
+          <option value="Prelim">Prelim</option>
+          <option value="Midterm">Midterm</option>
+          <option value="Final Term">Final Term</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+        <button class="btn btn-ghost btn-sm" id="downloadBtn">⬇ Download CSV</button>
+        <span class="rec-count" id="recCount"></span>
+      </div>
+
+      <div class="card panel">
+        <div class="table-wrap">
+          <table id="recTable">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="subject">Subject <span class="arrow">▲</span></th>
+                <th class="sortable" data-sort="cys">Section</th>
+                <th class="sortable" data-sort="campus">Campus</th>
+                <th class="sortable" data-sort="term">Term</th>
+                <th class="sortable" data-sort="instructor_name">Instructor</th>
+                <th class="sortable" data-sort="passing_grade">Passing %</th>
+                <th class="sortable" data-sort="students">Students</th>
+                <th class="sortable" data-sort="created_at">Saved</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="recBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6M9 16h6M9 8h6M5 4h14v16H5z"/></svg>
+          <h4 id="emptyTitle">No records yet</h4>
+          <p id="emptyBody">Save a grade sheet and it will show up here.</p>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="supabaseClient.js"></script>
+<script src="records.js"></script>
+</body>
+</html>

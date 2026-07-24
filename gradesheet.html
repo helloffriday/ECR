@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ECR — Grade Sheet</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* ---- gradesheet-specific additions (layered on top of style.css tokens) ---- */
+  .gs-header-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:14px 18px;
+  }
+  @media (max-width:900px){ .gs-header-grid{ grid-template-columns:repeat(2,1fr); } }
+  .gs-field label{ display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px; letter-spacing:.02em; }
+  .gs-field input, .gs-field select{
+    width:100%; padding:9px 11px; border:1.5px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--ink); font-size:13.5px; font-family:inherit;
+  }
+  .gs-field input:focus, .gs-field select:focus{ border-color:var(--primary); background:#fff; outline:none; }
+
+  .gs-summary-bar{
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+    margin:16px 0;
+  }
+  .gs-weight-pill{
+    font-family:var(--font-mono); font-size:12.5px; font-weight:600;
+    padding:6px 12px; border-radius:20px;
+  }
+  .gs-weight-pill.ok{ background:var(--success-tint); color:var(--success); }
+  .gs-weight-pill.bad{ background:var(--danger-tint); color:var(--primary); }
+  .gs-passing{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft); }
+  .gs-passing input{ width:64px; padding:6px 8px; border:1.5px solid var(--line); border-radius:6px; text-align:center; }
+
+  .gs-table-scroll{ overflow-x:auto; }
+  table.gs-table{ border-collapse:collapse; font-size:12.5px; min-width:100%; }
+  table.gs-table th, table.gs-table td{ border:1px solid var(--line); padding:6px 7px; white-space:nowrap; }
+  table.gs-table thead th{ background:var(--surface-soft); font-family:var(--font-mono); font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
+  table.gs-table .cat-head{ background:var(--primary-tint); text-align:center; }
+  table.gs-table .cat-head-row input{ text-align:center; }
+  table.gs-table .cat-name-input{ font-weight:700; font-size:12.5px; width:110px; border:none; background:transparent; text-align:center; color:var(--ink); }
+  table.gs-table .cat-weight-input{ width:52px; font-family:var(--font-mono); border:1px solid var(--line); border-radius:5px; padding:2px; margin-top:3px; }
+  table.gs-table .item-name-input{ width:70px; border:none; background:transparent; text-align:center; font-size:11.5px; }
+  table.gs-table .item-max-input{ width:44px; font-family:var(--font-mono); border:1px solid var(--line); border-radius:5px; padding:2px; text-align:center; }
+  table.gs-table .score-input{ width:48px; text-align:center; border:1px solid var(--line); border-radius:5px; padding:4px 2px; }
+  table.gs-table .score-input:focus{ border-color:var(--primary); outline:none; }
+  table.gs-table .avg-cell{ font-weight:700; text-align:center; background:var(--surface-soft); }
+  table.gs-table .total-cell{ font-weight:700; text-align:center; background:var(--primary-tint); color:var(--primary-hover); }
+  table.gs-table .student-name-input{ width:150px; border:none; background:transparent; font-weight:600; }
+  table.gs-table .student-no-input{
+    width:150px; border:none; background:transparent; font-family:var(--font-mono);
+    font-size:10.5px; color:var(--ink-soft); padding:0 0 2px;
+  }
+  table.gs-table .student-no-input:focus, table.gs-table .student-name-input:focus{ outline:none; background:var(--surface-soft); border-radius:4px; }
+  table.gs-table td.student-cell{ position:sticky; left:0; background:#fff; z-index:2; padding:5px 7px; }
+  table.gs-table th.student-cell{ position:sticky; left:0; background:var(--surface-soft); z-index:3; }
+
+  /* ---- student picker modal ---- */
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(58,10,20,0.45);
+    align-items:center; justify-content:center; z-index:80; padding:20px;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal-card{
+    background:var(--surface); border-radius:var(--radius-md); box-shadow:var(--shadow-pop);
+    width:100%; max-width:520px; max-height:86vh; display:flex; flex-direction:column; overflow:hidden;
+  }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:18px 20px 14px; border-bottom:1px solid var(--line); }
+  .modal-head h3{ font-size:16.5px; }
+  .modal-close{ border:none; background:transparent; color:var(--ink-soft); font-size:18px; cursor:pointer; line-height:1; padding:4px; border-radius:6px; }
+  .modal-close:hover{ background:var(--surface-soft); color:var(--primary); }
+  .modal-body{ padding:16px 20px; overflow-y:auto; flex:1; }
+  .modal-search{ margin-bottom:12px; }
+  .section-add-row{ display:flex; gap:8px; margin-bottom:12px; }
+  .section-add-row select{
+    flex:1; padding:9px 11px; border:1.5px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--ink); font-size:13px; font-family:inherit;
+  }
+  .section-add-row select:focus{ border-color:var(--primary); background:#fff; outline:none; }
+  .roster-list{ display:flex; flex-direction:column; gap:2px; max-height:230px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; }
+  .roster-row{ display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .roster-row:last-child{ border-bottom:none; }
+  .roster-row:hover{ background:var(--surface-soft); }
+  .roster-row input[type="checkbox"]{ width:15px; height:15px; accent-color:var(--primary); flex-shrink:0; }
+  .roster-row .r-name{ font-weight:600; font-size:13.5px; }
+  .roster-row .r-no{ font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); }
+  .roster-empty{ text-align:center; padding:22px 12px; color:var(--ink-soft); font-size:13px; }
+  .quick-add{ margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
+  .quick-add-label{ font-size:11.5px; font-weight:600; color:var(--ink-soft); margin-bottom:8px; letter-spacing:.02em; }
+  .quick-add-row{ display:flex; gap:8px; }
+  .quick-add-row input{ flex:1; padding:9px 11px; border:1.5px solid var(--line); border-radius:8px; background:var(--bg); font-size:13px; }
+  .quick-add-row input:focus{ border-color:var(--primary); background:#fff; outline:none; }
+  .modal-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 20px; border-top:1px solid var(--line); }
+  .modal-foot .sel-count{ font-size:12.5px; color:var(--ink-soft); }
+
+  .icon-btn-mini{
+    border:none; background:transparent; color:var(--ink-soft); cursor:pointer;
+    font-size:13px; line-height:1; padding:2px 5px; border-radius:4px;
+  }
+  .icon-btn-mini:hover{ background:var(--danger-tint); color:var(--primary); }
+  .add-col-btn, .add-item-btn{
+    border:1px dashed var(--line); background:var(--bg); color:var(--ink-soft);
+    border-radius:6px; padding:4px 8px; font-size:11px; cursor:pointer;
+  }
+  .add-col-btn:hover, .add-item-btn:hover{ border-color:var(--primary); color:var(--primary); }
+
+  .gs-toolbar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .gs-save-row{ display:flex; gap:8px; align-items:center; margin-left:auto; flex-wrap:wrap; }
+  .gs-save-row select{ padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; font-size:13px; background:var(--bg); }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+      </div>
+      <div><div class="name">ECR</div><div class="sub">Class Record</div></div>
+    </div>
+    <div class="sidebar-section-label">Menu</div>
+    <ul class="nav-list">
+      <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+      <li class="nav-item active"><a href="gradesheet.html">Grade Sheet</a></li>
+      <li class="nav-item"><a href="records.html">Records</a></li>
+      <li class="nav-item"><a href="students.html">Students</a></li>
+      <li class="nav-item"><a href="settings.html">Settings</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar" id="userInitial">?</div>
+        <div class="user-meta">
+          <div class="u-name" id="userEmail">Loading…</div>
+          <div class="u-title">Teacher</div>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
+        </svg>
+        Log Out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">
+        <div class="eyebrow">Grading</div>
+        <h1>Grade Sheet</h1>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="card panel" style="margin-bottom:18px;">
+        <div class="panel-head"><h3>Class Information</h3></div>
+        <div class="gs-header-grid">
+          <div class="gs-field"><label>Campus Name</label><input id="f-campus" placeholder="Main Campus"></div>
+          <div class="gs-field">
+            <label>Course, Year &amp; Section (CYS)</label>
+            <div style="display:flex; gap:6px;">
+              <input id="f-cys" list="cysList" placeholder="BSIT 2-A" style="flex:1;">
+              <button type="button" class="btn btn-ghost btn-sm" id="loadSectionBtn" title="Load students for this section">↻</button>
+            </div>
+            <datalist id="cysList"></datalist>
+          </div>
+          <div class="gs-field"><label>Subject Name</label><input id="f-subject" placeholder="Data Structures"></div>
+          <div class="gs-field"><label>Subject Code</label><input id="f-subcode" placeholder="IT201"></div>
+          <div class="gs-field">
+            <label>Term</label>
+            <select id="f-term">
+              <option>Prelim</option>
+              <option selected>Midterm</option>
+              <option>Final Term</option>
+            </select>
+          </div>
+          <div class="gs-field"><label>Instructor ID</label><input id="f-instid" placeholder="INS-0042"></div>
+          <div class="gs-field"><label>Instructor Name</label><input id="f-instname" placeholder="Juan Dela Cruz"></div>
+          <div class="gs-field"><label>Passing Grade (%)</label><input id="f-passing" type="number" value="75"></div>
+        </div>
+      </div>
+
+      <div class="gs-toolbar">
+        <button class="btn btn-ghost btn-sm" id="addStudentBtn">+ Add Student</button>
+        <button class="btn btn-ghost btn-sm" id="addCategoryBtn">+ Add Column (e.g. Performance, Attendance)</button>
+
+        <div class="gs-save-row">
+          <select id="savedSheets" onchange="loadSheetById(this.value)"><option value="">Saved sheets…</option></select>
+          <button class="btn btn-ghost btn-sm" id="loadBtn">Load</button>
+          <button class="btn btn-primary btn-sm" id="saveBtn">Save</button>
+        </div>
+      </div>
+      <p class="form-msg" id="gsMessage"></p>
+
+      <div class="card panel">
+        <div class="gs-table-scroll">
+          <table class="gs-table" id="gradeTable">
+            <thead id="gradeTableHead"></thead>
+            <tbody id="gradeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="studentModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Add Students</h3>
+      <button class="modal-close" id="studentModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="search-input modal-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="rosterSearch" type="text" placeholder="Search your student roster…">
+      </div>
+
+      <div class="section-add-row">
+        <select id="modalSectionSelect">
+          <option value="">Add everyone from a section…</option>
+        </select>
+        <button type="button" class="btn btn-ghost btn-sm" id="addSectionBtn">Add All</button>
+      </div>
+
+      <div class="roster-list" id="rosterList">
+        <div class="roster-empty">Loading roster…</div>
+      </div>
+
+      <div class="quick-add">
+        <div class="quick-add-label">Not on the roster yet? Add a new student</div>
+        <div class="quick-add-row">
+          <input id="quickAddNo" placeholder="Student No.">
+          <input id="quickAddName" placeholder="Full name">
+          <button class="btn btn-ghost btn-sm" id="quickAddBtn">+ Add</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="sel-count" id="rosterSelCount">0 selected</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost btn-sm" id="studentModalCancel">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="rosterAddBtn">Add Selected</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="supabaseClient.js"></script>
+<script src="gradesheet.js"></script>
+</body>
+</html>
